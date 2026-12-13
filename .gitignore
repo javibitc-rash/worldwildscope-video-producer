@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+_produccion/
+videos/
+credentials/
+audio/
+sfx_library/
+assets/
+*.mp4
+*.mov
+*.m4a
+*.wav
+*.mp3
+*.jpg
+*.jpeg
+*.png
