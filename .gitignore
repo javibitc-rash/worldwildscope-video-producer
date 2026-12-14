@@ -4,6 +4,11 @@ __pycache__/
 _produccion/
 videos/
 credentials/
+.env
+.env.*
+client_secret*.json
+token.json
+token.pickle
 audio/
 sfx_library/
 assets/
