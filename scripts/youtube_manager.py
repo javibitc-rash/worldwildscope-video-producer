@@ -20,12 +20,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CREDENTIALS_DIR = PROJECT_ROOT / "credentials"
 DEFAULT_TOKEN_PATH = CREDENTIALS_DIR / "token.json"
 
+COMMENT_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl"
 ANALYTICS_SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly"
 
 SCOPES = [
     "https://www.googleapis.com/auth/youtube",
     "https://www.googleapis.com/auth/youtube.upload",
     "https://www.googleapis.com/auth/youtube.readonly",
+    COMMENT_SCOPE,
     ANALYTICS_SCOPE,
 ]
 
@@ -72,7 +74,10 @@ def get_credentials(
 
     if creds and require_all_scopes and not creds.has_scopes(SCOPES):
         if interactive:
-            print("El token actual no incluye permisos de YouTube Analytics. Se solicitará nueva autorización.")
+            print(
+                "El token actual no incluye todos los permisos requeridos "
+                "(comentarios y/o YouTube Analytics). Se solicitará nueva autorización."
+            )
             creds = None
 
     if creds and creds.valid:
@@ -294,6 +299,57 @@ def cmd_set_privacy(args: argparse.Namespace) -> int:
     )
     new_status = response.get("status", {}).get("privacyStatus", args.privacy)
     print(f"Privacidad actualizada: https://www.youtube.com/watch?v={args.video_id} -> {new_status}")
+    return 0
+
+
+def cmd_comment(args: argparse.Namespace) -> int:
+    """Post a top-level comment on an existing public YouTube video."""
+    text = args.text or ""
+    if args.text_file:
+        text_path = Path(args.text_file)
+        if not text_path.is_file():
+            raise FileNotFoundError(f"No se encontró el archivo de comentario: {text_path}")
+        text = text_path.read_text(encoding="utf-8")
+    text = text.strip()
+    if not text:
+        raise ValueError("Debes indicar --text o --text-file con un comentario no vacío.")
+
+    creds = get_credentials(
+        client_secret_path=Path(args.client_secret) if args.client_secret else None,
+        token_path=Path(args.token),
+        interactive=not args.no_interactive,
+        require_all_scopes=True,
+    )
+    if not creds.has_scopes([COMMENT_SCOPE]):
+        print(
+            "Error: El token actual no tiene el permiso 'youtube.force-ssl' requerido para comentar. "
+            "Ejecuta '.venv\\Scripts\\python.exe scripts\\youtube_manager.py auth --reset' para re-autorizar.",
+            file=sys.stderr,
+        )
+        return 1
+
+    youtube = build_youtube_client(creds)
+    response = (
+        youtube.commentThreads()
+        .insert(
+            part="snippet",
+            body={
+                "snippet": {
+                    "videoId": args.video_id,
+                    "topLevelComment": {"snippet": {"textOriginal": text}},
+                }
+            },
+        )
+        .execute()
+    )
+    comment_id = response.get("id", "?")
+    print(f"Comentario publicado en: https://www.youtube.com/watch?v={args.video_id}")
+    print(f"Comment ID: {comment_id}")
+    print(f"Texto:      {text}")
+    print(
+        "Nota: YouTube Data API v3 no permite fijar comentarios por código; "
+        "fíjalo en 1 clic desde YouTube Studio si lo deseas."
+    )
     return 0
 
 
@@ -585,6 +641,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Nueva privacidad del video",
     )
     priv_p.set_defaults(func=cmd_set_privacy)
+
+    com_p = subparsers.add_parser("comment", help="Publicar un comentario en un video público")
+    com_p.add_argument("--video-id", required=True, help="ID del video en YouTube")
+    com_p.add_argument("--text", default="", help="Texto del comentario")
+    com_p.add_argument("--text-file", help="Archivo de texto con el comentario")
+    com_p.add_argument(
+        "--no-interactive",
+        action="store_true",
+        help="No abrir el navegador si falta el permiso youtube.force-ssl",
+    )
+    com_p.set_defaults(func=cmd_comment)
 
     ana_p = subparsers.add_parser("analytics", help="Consultar métricas y retención del canal")
     ana_p.add_argument("--days", type=int, default=28, help="Ventana de días hacia atrás (por defecto: 28)")

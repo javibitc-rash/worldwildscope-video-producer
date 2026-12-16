@@ -83,8 +83,8 @@ Return ONLY JSON: [{{"shot": n, "t": t, "found": bool, "x0":, "y0":, "x1":, "y1"
         sh["box"] = out
         sh["box_raw"] = boxes
         if sh.get("mode") not in ("crop!", "blur!"):  # "!" = keep the mode written in the plan
-            # blur-fill only for wide group/full-body shots the 9:16 window would butcher; close-ups crop on the head
-            sh["mode"] = "blur" if widest > win * 2.2 and min(b[6] - b[5] for b in boxes) < win * 0.6 else "crop"
+            # Always keep full 9:16 vertical crop; blurred top/bottom letterbox bars break the format (user, 2026-12-14)
+            sh["mode"] = "crop"
         print(f"  shot {i:02d} {sh['src']}@{sh['in']}: body {widest:.2f} head {max(b[6] - b[5] for b in boxes):.2f} window {win:.2f} -> {sh['mode']}")
     missing = [i for i in range(len(shots)) if i not in by and not shots[i].get("box") and shots[i].get("mode") != "full"]
     if missing: print("  WARNING animal not found in shots", missing)

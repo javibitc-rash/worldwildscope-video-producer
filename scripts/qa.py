@@ -81,7 +81,7 @@ def main():
     top, n = Counter(s["src"] for s in plan["shots"]).most_common(1)[0]
     if n > 0.45 * len(plan["shots"]): fails.append(f"{top} supplies {n}/{len(plan['shots'])} shots (max 45 %)")
     blur = [i for i, s in enumerate(plan["shots"]) if str(s.get("mode", "")).startswith("blur")]
-    if len(blur) > 2: fails.append(f"{len(blur)} blur-bar 16:9 shots {blur} (max 2, only where the wide view is needed)")
+    if len(blur) > 0: fails.append(f"{len(blur)} blur-bar 16:9 shots {blur} (banned: all shots must be full 9:16)")
     # VOICE CHECK, local and free (no Gemini quota): whisper hears the final mix; any script word it misses, any
     # extra/repeated word (stutter "the-the", "a-a", "under a the") and any swallowed word (>3 letters said in
     # < 0.14 s, e.g. "on a dozen" / "in the world" rushed by ElevenLabs, heard as a voice cut at 0:04) fails.

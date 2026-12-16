@@ -11,7 +11,7 @@ token.json
 token.pickle
 audio/
 sfx_library/
-assets/
+/assets/
 *.mp4
 *.mov
 *.m4a
@@ -20,3 +20,16 @@ assets/
 *.jpg
 *.jpeg
 *.png
+DRIVE-STRUCTURE.md
+metricas-aprendizajes.md
+CRITICA-Y-MEJORAS.md
+banco-de-temas.md
+dist/
+Videos Finales/
+av01-buho-cero-decibelios/
+dt01-fantasma-himalaya/
+analysis/
+referencias/*
+!referencias/viral-hooks/
+referencias/viral-hooks/*
+!referencias/viral-hooks/HOOK-PLAYBOOK.md
